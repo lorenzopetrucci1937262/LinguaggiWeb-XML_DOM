@@ -49,8 +49,9 @@ function prenotaPosti($utente,$id,$quantita,$orarioVisto) {
         if (!$posti || $posti > capienze()[$p->getAttribute('sala')] - postiPrenotati($id)) throw new DomainException('Quantità superiore ai posti disponibili o non valida.');
         $db = database();
         $query = $db->prepare('INSERT INTO prenotazioni (utente, proiezione, posti) VALUES (?, ?, ?)');
-        $query->execute([$utente, $id, $posti]);
-        return codicePrenotazione($id, $db->lastInsertId());
+        $query->bind_param('isi', $utente, $id, $posti);
+        $query->execute();
+        return codicePrenotazione($id, $db->insert_id);
     });
 }
 function proiezioneTerminata($proiezione, $adesso) {
@@ -63,14 +64,16 @@ function proiezioneTerminata($proiezione, $adesso) {
 function annullaPrenotazione($utente,$id) {
     conBlocco(function() use ($utente,$id) {
         $query = database()->prepare('SELECT proiezione FROM prenotazioni WHERE id = ? AND utente = ?');
-        $query->execute([$id, $utente]);
-        $idProiezione = $query->fetchColumn();
-        if ($idProiezione === false) throw new DomainException('Prenotazione personale non trovata.');
+        $query->bind_param('ii', $id, $utente);
+        $query->execute();
+        $idProiezione = $query->get_result()->fetch_row()[0] ?? null;
+        if ($idProiezione === null) throw new DomainException('Prenotazione personale non trovata.');
         $p = perAttributo(apriXml('programmazione.xml'), 'proiezione', 'id', $idProiezione);
         if (!$p || proiezioneTerminata($p, time())) {
             throw new DomainException('Questa prenotazione riguarda una proiezione conclusa.');
         }
         $query = database()->prepare('DELETE FROM prenotazioni WHERE id = ? AND utente = ?');
-        $query->execute([$id, $utente]);
+        $query->bind_param('ii', $id, $utente);
+        $query->execute();
     });
 }

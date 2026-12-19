@@ -1,10 +1,13 @@
 <?php
 require __DIR__.'/operazioni.php';
 try {
-    database();
+    database()->query('SELECT id FROM utenti LIMIT 0');
+    database()->query('SELECT id FROM prenotazioni LIMIT 0');
 } catch (RuntimeException $e) {
     http_response_code(503);
-    exit(htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8'));
+    $avviso = $e instanceof mysqli_sql_exception ? 'Verificare l’installazione delle tabelle e i permessi MySQL.' : $e->getMessage();
+    echo htmlspecialchars($avviso, ENT_QUOTES, 'UTF-8');
+    exit(' <a href="install.php">Installazione</a>');
 }
 function h($s) { return htmlspecialchars($s,ENT_QUOTES,'UTF-8'); }
 $doc = apriXml('programmazione.xml');

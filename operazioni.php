@@ -116,7 +116,7 @@ function riportaInCalendario($doc,$id) {
     $film->setAttribute('stato','in_calendario');
 }
 function importaSchedeInverno($doc) {
-    $schede = apriXml('schede-inverno.xml');
+    $schede = apriXml('nuove_schede.xml');
     if (!$schede->schemaValidate(__DIR__ . '/programmazione.xsd')) throw new DomainException('Schede non valide.');
     $titoli = [];
     foreach ($doc->getElementsByTagName('film') as $film) $titoli[trim(titolo($film))] = $film;
@@ -149,7 +149,9 @@ function rimuoviProiezioniTerminate($doc, $adesso) {
             $inizio = inizioSpettacolo($p);
             if ($inizio === false || $inizio + 60 * $durata > $adesso) continue;
             $descrizione = titolo($film).' · '.date('d/m/Y H:i', $inizio).' · Sala '.ucfirst($p->getAttribute('sala'));
-            $storico->execute([$descrizione, $p->getAttribute('id')]);
+            $idProiezione = $p->getAttribute('id');
+            $storico->bind_param('ss', $descrizione, $idProiezione);
+            $storico->execute();
             $film->removeChild($p);
             $numero++;
             if (!$film->getElementsByTagName('proiezione')->length) $film->setAttribute('stato', 'in_calendario');
